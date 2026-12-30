@@ -114,6 +114,7 @@ static void handle_text(const char *json, int len) {
                  frame.room);
         if (strcmp(frame.status, "authenticated") == 0) {
             s_authed = 1;
+            face_view_set_connected(1);
             face_view_set(RF_EMOTION_NEUTRAL);
             queue_cmd(CMD_HELLO);
         } else if (strcmp(frame.status, "hello") == 0) {
@@ -164,6 +165,7 @@ static void on_ws(void *args, esp_event_base_t base, int32_t id, void *data) {
     if (id == WEBSOCKET_EVENT_CONNECTED) {
         ESP_LOGI(TAG, "socket open");
         s_authed = 0;
+        face_view_set_connected(0);
         face_view_set(RF_EMOTION_THINKING);
         if (!s_quiet) {
             queue_cmd_attempt(CMD_UP, s_attempt);
@@ -176,6 +178,7 @@ static void on_ws(void *args, esp_event_base_t base, int32_t id, void *data) {
     if (id == WEBSOCKET_EVENT_DISCONNECTED) {
         ESP_LOGW(TAG, "socket closed");
         s_authed = 0;
+        face_view_set_connected(0);
         if (!s_fatal) {
             show_worried();
         }
@@ -479,6 +482,7 @@ static void link_task(void *arg) {
         if (cmd.kind == CMD_STOP) {
             s_fatal = 1;
             s_authed = 0;
+            face_view_set_connected(0);
             s_connecting = 0;
             s_restart = 0;
             s_quiet = 1;
@@ -649,6 +653,7 @@ int device_link_session_ok(void) {
 void device_link_note_unauthorized(void) {
     s_fatal = 1;
     s_authed = 0;
+    face_view_set_connected(0);
     show_worried();
     queue_cmd(CMD_STOP);
 }
