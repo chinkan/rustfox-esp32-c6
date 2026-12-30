@@ -78,3 +78,13 @@ void face_view_set_cue(rf_cue_t cue) {
     s_dirty = 1;
     xSemaphoreGive(s_mu);
 }
+
+void face_view_set_connected(int connected) {
+    if (!s_mu) {
+        return;
+    }
+    xSemaphoreTake(s_mu, portMAX_DELAY);
+    rf_face_set_connected(&s_face, connected);
+    s_dirty = 1;
+    xSemaphoreGive(s_mu);
+}

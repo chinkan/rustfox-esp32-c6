@@ -156,6 +156,7 @@ void rf_face_init(rf_face_t *face) {
     memset(face, 0, sizeof(*face));
     face->emotion = RF_EMOTION_SLEEPY;
     face->cue = RF_CUE_NONE;
+    face->connected = 0;
     face->blink_interval_ms = 3200;
     face->blink_hold_ms = 140;
     apply_targets(face, 1);
@@ -175,6 +176,27 @@ void rf_face_set_cue(rf_face_t *face, rf_cue_t cue) {
     }
     face->cue = cue;
     apply_targets(face, 0);
+}
+
+void rf_face_set_connected(rf_face_t *face, int connected) {
+    if (!face) {
+        return;
+    }
+    face->connected = connected ? 1 : 0;
+}
+
+int rf_face_show_not_connected(const rf_face_t *face) {
+    if (!face || face->connected) {
+        return 0;
+    }
+    if (face->cue == RF_CUE_LISTENING || face->cue == RF_CUE_SPEAKING ||
+        face->cue == RF_CUE_HOLD_CAP) {
+        return 0;
+    }
+    if (face->emotion == RF_EMOTION_THINKING) {
+        return 0;
+    }
+    return 1;
 }
 
 static int smoothstep_u(uint32_t t, uint32_t d) {
@@ -422,13 +444,14 @@ int rf_face_format(const rf_face_t *face, char *dst, size_t dst_len) {
         cue = " hold-cap";
     }
     int n = snprintf(dst, dst_len,
-                     "fox %s eye=%u%s%s\n"
+                     "fox %s eye=%u%s%s%s\n"
                      "  /\\    /\\\n"
                      " (  %s  )\n"
                      "  \\ %s /\n"
                      "   ----\n",
                      rf_face_emotion_name(face->emotion), (unsigned)face->eye_open,
-                     face->blinking ? " blink" : "", cue, eyes, mouth);
+                     face->blinking ? " blink" : "", cue,
+                     rf_face_show_not_connected(face) ? " ?" : "", eyes, mouth);
     if (n < 0 || (size_t)n >= dst_len) {
         dst[dst_len - 1] = '\0';
         return -1;
@@ -693,6 +716,30 @@ int rf_face_render_stripe(const rf_face_t *face, uint16_t *dst, int width, int y
                 int64_t d2 = dx * dx + dy * dy;
                 if (d2 <= (int64_t)rad * rad && d2 >= (int64_t)r0 * r0) {
                     dst[(y - y0) * w + x] = RF_FACE_COLOR_CUE;
+                }
+            }
+        }
+    }
+    if (rf_face_show_not_connected(face)) {
+        /* "?" mark, top-right, 5x7 block glyph scaled to the panel. */
+        static const char *const k_q[7] = {"01110", "10001", "00001", "00010",
+                                           "00100", "00000", "00100"};
+        int cell = w / 48;
+        if (cell < 1) {
+            cell = 1;
+        }
+        int gx = w - cell * 7;
+        int gy = cell;
+        for (int r = 0; r < 7; r++) {
+            for (int c = 0; c < 5; c++) {
+                if (k_q[r][c] != '1') {
+                    continue;
+                }
+                for (int dy = 0; dy < cell; dy++) {
+                    for (int dx = 0; dx < cell; dx++) {
+                        put_px(dst, w, y0, rows, gx + c * cell + dx, gy + r * cell + dy,
+                               RF_FACE_COLOR_CUE);
+                    }
                 }
             }
         }

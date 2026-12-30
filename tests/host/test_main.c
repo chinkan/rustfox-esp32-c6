@@ -308,6 +308,34 @@ static void test_face(void) {
     EXPECT(rf_face_render_stripe(&face, wide, 480, 0, 16, 480) == 0);
     EXPECT(count_color(wide, 480 * 16, RF_FACE_COLOR_ALERT) > 20);
     EXPECT(count_color(wide, 480 * 16, RF_FACE_COLOR_CUE) == 0);
+
+    /* #13: not-connected "?" mark. */
+    rf_face_init(&face);
+    rf_face_set_emotion(&face, RF_EMOTION_NEUTRAL);
+    rf_face_set_cue(&face, RF_CUE_NONE);
+    EXPECT(face.connected == 0);
+    EXPECT(rf_face_show_not_connected(&face) == 1);
+    EXPECT(rf_face_render_stripe(&face, wide, 480, 0, 16, 480) == 0);
+    EXPECT(count_color(wide, 480 * 16, RF_FACE_COLOR_CUE) > 20);
+    rf_face_set_connected(&face, 1);
+    EXPECT(rf_face_show_not_connected(&face) == 0);
+    EXPECT(rf_face_render_stripe(&face, wide, 480, 0, 16, 480) == 0);
+    EXPECT(count_color(wide, 480 * 16, RF_FACE_COLOR_CUE) == 0);
+    rf_face_set_connected(&face, 0);
+    rf_face_set_cue(&face, RF_CUE_LISTENING);
+    EXPECT(rf_face_show_not_connected(&face) == 0);
+    rf_face_set_cue(&face, RF_CUE_SPEAKING);
+    EXPECT(rf_face_show_not_connected(&face) == 0);
+    rf_face_set_cue(&face, RF_CUE_NONE);
+    rf_face_set_emotion(&face, RF_EMOTION_THINKING);
+    EXPECT(rf_face_show_not_connected(&face) == 0);
+    rf_face_set_emotion(&face, RF_EMOTION_WORRIED);
+    EXPECT(rf_face_show_not_connected(&face) == 1);
+    EXPECT(rf_face_format(&face, art, sizeof(art)) == 0);
+    EXPECT(strstr(art, " ?") != NULL);
+    rf_face_set_connected(&face, 1);
+    EXPECT(rf_face_format(&face, art, sizeof(art)) == 0);
+    EXPECT(strstr(art, " ?") == NULL);
 }
 
 static void test_talk(void) {

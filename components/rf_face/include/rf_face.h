@@ -59,6 +59,7 @@ typedef enum {
 typedef struct {
     rf_emotion_t emotion;
     rf_cue_t cue;
+    uint8_t connected; /* 1 when Device WS is authenticated (#13) */
     uint8_t eye_open; /* 0 closed .. 100 open, after blink */
     uint8_t blinking;
     uint32_t blink_interval_ms;
@@ -85,6 +86,10 @@ typedef struct {
 void rf_face_init(rf_face_t *face);
 void rf_face_set_emotion(rf_face_t *face, rf_emotion_t emotion);
 void rf_face_set_cue(rf_face_t *face, rf_cue_t cue);
+/* Device WS authenticated state. Not connected shows a "?" mark on the
+ * idle face; listening/speaking/thinking cues take precedence. */
+void rf_face_set_connected(rf_face_t *face, int connected);
+int rf_face_show_not_connected(const rf_face_t *face);
 /* Advance blink, idle motion, and expression lerp.
  * Returns 1 when the picture changed. */
 int rf_face_tick(rf_face_t *face, uint32_t elapsed_ms);
